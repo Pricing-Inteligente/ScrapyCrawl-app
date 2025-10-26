@@ -104,6 +104,7 @@ class ProductMongoPipeline:
         self.run_ts = datetime.datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
         uri  = spider.settings.get("MONGO_URI")
         db_n = spider.settings.get("MONGO_PRODUCTS_DB")
+        db_n = "TEST_raw_productos"
 
         print(f"[ProductMongo][OPEN] Conectando a MongoDB -> {uri} / {db_n}")
         self.client = MongoClient(uri)

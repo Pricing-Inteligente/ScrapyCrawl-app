@@ -18,11 +18,13 @@ captcha_tipo = sys.argv[2]
 counter = sys.argv[3]
 project_dir = sys.argv[4]
 
-MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017/bodies_scraping")
+# Use the same MongoDB settings as the main scraper
+MONGO_URI = os.getenv("MONGO_URI", "mongodb://host.docker.internal:27017")
+IS_PROD = os.getenv("IS_PROD", "False") == "True"
+MONGO_PRODUCTS_DB = "raw_productos" if IS_PROD else "TEST_raw_productos"
+
 client = MongoClient(MONGO_URI)
-db_name = MONGO_URI.rsplit('/', 1)[-1] or "bodies_scraping"
-db = client[db_name]
-collection = db['bodies']
+db = client[MONGO_PRODUCTS_DB]
 
 logging.getLogger("pymongo").setLevel(logging.WARNING)
 logging.getLogger("pymongo.topology").setLevel(logging.WARNING)
@@ -96,7 +98,8 @@ def guardar_html(contenido):
     body = soup.body
     if body is None:
         print("No se encontró <body>.")
-        return
+        return ""
+
     for script in body.find_all('script'):
             script.decompose()
 
@@ -115,25 +118,10 @@ def guardar_html(contenido):
 
     body = soup.body
 
-    # output_dir = os.path.join(project_dir, 'extraccion', 'dataset', 'paginas_descargadas')
-    # os.makedirs(output_dir, exist_ok=True)
-    # filename = f"{counter}.html"
-    # filepath = os.path.join(output_dir, filename)
-    # with open(filepath, 'w', encoding='utf-8') as f:
-    #         f.write(str(body))
-
-    uid = str(counter)
-    collection.delete_one({"uid": uid})
-    documento = {
-        "uid": uid,
-        "text_raw": str(body),
-        "text_clear": "-",
-        "Fecha": datetime.now(),
-        "Product object": {}
-    }
-
-    collection.insert_one(documento)
-    logging.info(f"✅ Guardado en MongoDB body con uid={uid}")
+    # Return the cleaned HTML content instead of saving to MongoDB
+    cleaned_html = str(body)
+    logging.info(f"✅ HTML procesado y listo para retornar | HTML: {len(cleaned_html):,} chars")
+    return cleaned_html
 
 
 
@@ -211,21 +199,26 @@ with SB(uc=True, block_images=True) as sb:
     logging.info("\nEl estado de captcha para " + url + "es: " + str(status_captcha) + " " + tipo_captcha_detectado)
 
 
-    # resolver captchas al detectar con solve capthca de SB, sino con metodos creados previamente - DONE
-    if(status_captcha):
-        if (tipo_captcha_detectado == "cloudflare"):
+    # Resolve captcha if detected
+    if status_captcha:
+        if tipo_captcha_detectado == "cloudflare":
             try:
                 sb.uc_gui_click_captcha()
                 resolved_html = sb.cdp.get_page_source()
             except Exception as e:
                 resolved_html = captcha.cloudflare(url)
-        elif (tipo_captcha_detectado == "recaptcha"):
+        elif tipo_captcha_detectado == "recaptcha":
             try:
                 sb.uc_gui_click_captcha()
                 resolved_html = sb.cdp.get_page_source()
             except Exception as e:
                 resolved_html = captcha.recaptcha(url)
-        guardar_html(resolved_html)
+        cleaned_html = guardar_html(resolved_html)
     else:
-        guardar_html(page_source.lower())
+        cleaned_html = guardar_html(page_source.lower())
+
+    # Print the cleaned HTML to stdout so the spider can capture it
+    print("SELENIUM_HTML_START")
+    print(cleaned_html)
+    print("SELENIUM_HTML_END")
 
