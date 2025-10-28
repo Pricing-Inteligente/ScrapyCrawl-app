@@ -7,8 +7,10 @@ MONGO_RESTART = True if os.environ.get("MONGO_RESTART", "False") == "True" else 
 # ---------------- MongoDB ----------------
 MONGO_URI = os.environ.get("MONGO_URI", "mongodb://host.docker.internal:27017")
 
-MONGO_PRODUCTS_DB  = "raw_productos" if IS_PROD else "TEST_raw_productos" # BD para productos
-MONGO_VARIABLES_DB = "raw_variables" if IS_PROD else "TEST_raw_variables" # BD para variables
+#MONGO_PRODUCTS_DB  = "raw_productos" if IS_PROD else "TEST_raw_productos" # BD para productos
+#MONGO_VARIABLES_DB = "raw_variables" if IS_PROD else "TEST_raw_variables" # BD para variables
+MONGO_PRODUCTS_DB  = "raw_productos_playwright" if IS_PROD else "TEST_raw_productos_playwright" # BD para productos
+MONGO_VARIABLES_DB = "raw_variables_playwright" if IS_PROD else "TEST_raw_variables_playwright" # BD para variables
 
 MONGO_COLLECTION = "" # La colección se define dinámicamente en el pipeline
 

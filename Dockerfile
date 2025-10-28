@@ -1,11 +1,29 @@
 # Imagen base
-FROM python:3.9-slim
+FROM python:3.11-slim
 
 # Evitar buffering en stdout/stderr
 ENV PYTHONUNBUFFERED=1
 
-# Instalar dependencias del sistema para Playwright
+# Instalar dependencias del sistema (BUILD TOOLS + Playwright)
 RUN apt-get update && apt-get install -y \
+    # ========== Python development ==========
+    python3-dev \
+    # ========== BUILD ESSENTIALS ==========
+    build-essential \
+    gcc \
+    g++ \
+    make \
+    pkg-config \
+    # ========== Librerías de desarrollo ==========
+    libffi-dev \
+    libssl-dev \
+    libxml2-dev \
+    libxslt1-dev \
+    zlib1g-dev \
+    libjpeg-dev \
+    libpng-dev \
+    libfreetype6-dev \
+    # ========== Playwright dependencies ==========
     wget \
     gnupg \
     ca-certificates \
@@ -50,4 +68,3 @@ COPY . .
 
 # Comando por defecto (puede sobrescribirse desde Airflow)
 # CMD ["scrapy", "crawl", "simple_product_spider"]
-

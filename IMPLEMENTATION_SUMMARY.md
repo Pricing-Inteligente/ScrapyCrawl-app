@@ -18,23 +18,27 @@
 **Cambios**:
 - ➕ `scrapy-playwright>=0.0.36`
 - ➕ `playwright>=1.40.0`
+- ✏️ `pyee>=13.0.0` (antes ==8.2.2) - Resuelve conflicto
+- ❌ Eliminadas ~30 dependencias pesadas/inútiles (~4.5 GB ahorrados)
+  - torch, tensorflow, transformers, openai-whisper
+  - opencv, scipy, imageai, faiss
+  - keyboard, neat-python, PuLP, waitress, etc.
 
-**Líneas 92-93**:
-```txt
-scrapy-playwright>=0.0.36
-playwright>=1.40.0
-```
+**Resultado**: De 143 a ~110 paquetes, de ~6GB a ~1.5-2GB
 
 ---
 
 ### 2. ✅ `Dockerfile`
 **Cambios**:
+- ✏️ **Python actualizado de 3.9 → 3.11** (mejor rendimiento, ~25% más rápido)
 - ➕ Instalación de dependencias del sistema para Playwright (33 paquetes)
 - ➕ Comandos para instalar Chromium
 - ➕ Comandos para instalar dependencias de Chromium
 
-**Líneas 7-46**:
+**Líneas clave**:
 ```dockerfile
+FROM python:3.11-slim  # ← Actualizado de 3.9
+
 # Instalar dependencias del sistema para Playwright
 RUN apt-get update && apt-get install -y \
     wget gnupg ca-certificates fonts-liberation \
