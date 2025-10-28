@@ -81,11 +81,41 @@ DOWNLOAD_TIMEOUT = 15
 #    "scraper_app.middlewares.ScraperAppSpiderMiddleware": 543,
 #}
 
-        # Enable or disable downloader middlewares
-        # See https://docs.scrapy.org/en/latest/topics/downloader-middleware.html
-    # DOWNLOADER_MIDDLEWARES = {
-    #    "scraper_app.middlewares.DynamicPageMiddleware": 543,
-    # }
+# Enable or disable downloader middlewares
+# See https://docs.scrapy.org/en/latest/topics/downloader-middleware.html
+#DOWNLOADER_MIDDLEWARES = {
+#    "scraper_app.middlewares.PlaywrightDynamicContentMiddleware": 585,
+#}
+
+# ============================================================
+# Playwright Configuration for Dynamic Content
+# ============================================================
+DOWNLOAD_HANDLERS = {
+    "http": "scrapy_playwright.handler.ScrapyPlaywrightDownloadHandler",
+    "https": "scrapy_playwright.handler.ScrapyPlaywrightDownloadHandler",
+}
+
+PLAYWRIGHT_BROWSER_TYPE = 'chromium'
+
+PLAYWRIGHT_LAUNCH_OPTIONS = {
+    'headless': True,
+    'args': [
+        '--no-sandbox',
+        '--disable-dev-shm-usage',
+        '--disable-blink-features=AutomationControlled',
+        '--disable-web-security',
+    ]
+}
+
+# Configuraciones adicionales de Playwright
+PLAYWRIGHT_DEFAULT_NAVIGATION_TIMEOUT = 30000  # 30 segundos
+PLAYWRIGHT_MAX_CONTEXTS = 10  # Número máximo de contextos de navegador
+PLAYWRIGHT_CONTEXTS = {
+    "default": {
+        "viewport": {"width": 1920, "height": 1080},
+        "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+    }
+}
 
 # Enable or disable extensions
 # See https://docs.scrapy.org/en/latest/topics/extensions.html

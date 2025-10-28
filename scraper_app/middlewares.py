@@ -1,65 +1,118 @@
-# middlewares/dynamic_page_mw.py
-import random, os
-from scrapy import signals 
-from scrapy.http import HtmlResponse, Request, Response
-from .utils import downloader_helpers as H
+"""
+Middlewares personalizados para el scraper.
 
-class DynamicPageMiddleware:
-    def __init__(self, crawler):
-        self.crawler = crawler
-        self.counter  = 1
-        self.project_dir = crawler.settings["BASE_DIR"]  # o similar
+Este archivo contiene middlewares opcionales que pueden ser activados
+en settings.py según sea necesario.
+"""
+
+from scrapy import signals
+import logging
+
+logger = logging.getLogger(__name__)
+
+
+class PlaywrightDynamicContentMiddleware:
+    """
+    Middleware opcional para monitorear y loggear el comportamiento de Playwright.
+    
+    Este middleware es informativo y puede ser usado para:
+    - Trackear qué requests usan Playwright
+    - Loggear tiempos de carga
+    - Manejar errores específicos de Playwright
+    - Agregar lógica personalizada antes/después de Playwright
+    
+    Para activarlo, agregar a settings.py:
+    DOWNLOADER_MIDDLEWARES = {
+        "scraper_app.middlewares.PlaywrightDynamicContentMiddleware": 585,
+    }
+    """
 
     @classmethod
     def from_crawler(cls, crawler):
-        mw = cls(crawler)
-        crawler.signals.connect(mw.spider_opened, signal=signals.spider_opened)
-        return mw
+        middleware = cls()
+        crawler.signals.connect(middleware.spider_opened, signal=signals.spider_opened)
+        crawler.signals.connect(middleware.spider_closed, signal=signals.spider_closed)
+        return middleware
 
     def spider_opened(self, spider):
-        spider.logger.info("[MW] DynamicPageMiddleware ON")
+        logger.info(f"[PlaywrightMiddleware] Spider abierto: {spider.name}")
+        self.playwright_requests = 0
+        self.regular_requests = 0
 
-    # ------------- request: añadir UA al vuelo -------------
+    def spider_closed(self, spider):
+        logger.info(f"[PlaywrightMiddleware] Spider cerrado: {spider.name}")
+        logger.info(f"[PlaywrightMiddleware] Requests con Playwright: {self.playwright_requests}")
+        logger.info(f"[PlaywrightMiddleware] Requests regulares: {self.regular_requests}")
+
     def process_request(self, request, spider):
-        # solo si no viene definido
-        if "User-Agent" not in request.headers:
-            request.headers["User-Agent"] = random.choice(H.USER_AGENTS)
-        return None  # seguir su curso
+        """
+        Se ejecuta antes de que Scrapy procese el request.
+        Aquí podemos loggear o modificar el comportamiento.
+        """
+        if request.meta.get('playwright'):
+            self.playwright_requests += 1
+            logger.debug(f"[PlaywrightMiddleware] Request con Playwright: {request.url}")
+        else:
+            self.regular_requests += 1
+        
+        # Retornar None para que Scrapy continúe procesando normalmente
+        return None
 
-    # ------------- response: decide si hacer fallback -------------
     def process_response(self, request, response, spider):
-        # Solo HTML válidos:
-        if not response.headers.get("Content-Type", b"").startswith(b"text/html"):
-            return response
+        """
+        Se ejecuta después de recibir la respuesta.
+        Aquí podemos validar o loggear información del response.
+        """
+        if request.meta.get('playwright'):
+            logger.debug(
+                f"[PlaywrightMiddleware] Response recibido de Playwright: "
+                f"{response.url} | Status: {response.status} | "
+                f"HTML length: {len(response.text):,} chars"
+            )
+        
+        return response
 
-        # ¿necesita Selenium?
-        if (
-            response.status != 200 or
-            H.estructura_incompleta(response) or
-            H.contenido_muy_corto(response) or
-            H.pagina_con_render_dinamico(response)
-        ):
-            spider.logger.warning(f"[MW] Fallback por status/estructura: {request.url}")
-            ok = H.run_selenium_fallback(
-                    request.url,
-                    request.meta.get("captcha_tipo","no"),
-                    self.counter,
-                    self.project_dir,
-                    spider.logger
-                 )
-            self.counter += 1
-            # Devuelvo el mismo response (o puedes devolver HtmlResponse vacío)
-            return response
+    def process_exception(self, request, exception, spider):
+        """
+        Se ejecuta cuando ocurre una excepción durante el scraping.
+        Útil para manejar errores específicos de Playwright.
+        """
+        if request.meta.get('playwright'):
+            logger.error(
+                f"[PlaywrightMiddleware] Error en request con Playwright: "
+                f"{request.url} | Error: {exception}"
+            )
+        
+        # Retornar None para que Scrapy maneje la excepción normalmente
+        return None
 
-        # Captcha check
-        detect, tipo = H.detectar_captcha(response.text, request.meta.get("captcha_tipo","no"))
-        if detect:
-            spider.logger.warning(f"[MW] Captcha {tipo} detectado. Usando Selenium para {request.url}")
-            ok = H.run_selenium_fallback(
-                    request.url, tipo,
-                    self.counter, self.project_dir, spider.logger
-                 )
-            self.counter += 1
-            return response
 
-        return response  # todo ok
+class ScraperAppSpiderMiddleware:
+    """
+    Middleware de Spider estándar.
+    
+    Este es un template básico que puede ser extendido según las necesidades.
+    """
+
+    @classmethod
+    def from_crawler(cls, crawler):
+        s = cls()
+        crawler.signals.connect(s.spider_opened, signal=signals.spider_opened)
+        return s
+
+    def process_spider_input(self, response, spider):
+        # Se ejecuta para cada response que pasa por el spider
+        return None
+
+    def process_spider_output(self, response, result, spider):
+        # Se ejecuta con los resultados devueltos por el spider
+        for i in result:
+            yield i
+
+    def process_spider_exception(self, response, exception, spider):
+        # Se ejecuta cuando un callback del spider lanza una excepción
+        pass
+
+    def spider_opened(self, spider):
+        logger.info(f"Spider opened: {spider.name}")
+

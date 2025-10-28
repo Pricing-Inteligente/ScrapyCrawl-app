@@ -1,7 +1,3 @@
-# ------------------------------------------------------------
-# pipelines.py   (Cleaner + ProductLoader + VariableLoader)
-# Con logging descriptivo sin emojis / símbolos Unicode
-# ------------------------------------------------------------
 import datetime
 import re
 import unicodedata
