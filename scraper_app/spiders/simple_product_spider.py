@@ -5,11 +5,11 @@ from scrapy_playwright.page import PageMethod
 class SimpleProductSpider(scrapy.Spider):
     name = "simple_product_spider"
 
-    def __init__(self, retailers="all", *args, **kwargs):
+    def __init__(self, shard=0, total_shards=1, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # retailers is comma-separated string like "Chedraui,Walmart" or "all"
-        self.retailers = retailers.split(",") if retailers != "all" else None
-        print(f"[Spider][product][boot] retailers={self.retailers if self.retailers else 'all'}")
+        self.shard = int(shard)
+        self.total_shards = int(total_shards)
+        print(f"[Spider][product][boot] shard={self.shard} total_shards={self.total_shards}")
 
     def start_requests(self):
         csv_path = os.path.join(
@@ -22,12 +22,22 @@ class SimpleProductSpider(scrapy.Spider):
         total_urls = len(df)
         print(f"[Spider][product] total_urls_in_csv={total_urls}")
         
-        # Filter by retailers if specified
-        if self.retailers:
-            df = df[df['Retail'].isin(self.retailers)]
-            print(f"[Spider][product][filter] Filtered to {len(df)} URLs for retailers: {self.retailers}")
-        else:
-            print(f"[Spider][product][filter] Processing all retailers ({total_urls} URLs)")
+        # Obtener retailers únicos y ordenarlos (consistencia entre workers)
+        unique_retailers = sorted(df['Retail'].unique())
+        print(f"[Spider][product] Total retailers en CSV: {len(unique_retailers)}")
+        
+        # Calcular qué retailers procesa este shard
+        my_retailers = [
+            retail for idx, retail in enumerate(unique_retailers)
+            if idx % self.total_shards == self.shard
+        ]
+        
+        print(f"[Spider][product] Shard {self.shard}/{self.total_shards} procesará {len(my_retailers)} retailers:")
+        print(f"[Spider][product] Retailers asignados: {my_retailers}")
+        
+        # Filtrar DataFrame solo por mis retailers
+        df = df[df['Retail'].isin(my_retailers)]
+        print(f"[Spider][product] Procesando {len(df)} URLs de {len(my_retailers)} retailers")
 
         for idx, row in df.iterrows():
             try:
@@ -112,7 +122,9 @@ class SimpleProductSpider(scrapy.Spider):
         url = failure.request.url
         failure_type = type(failure.value).__name__
         
-        print(f"[Spider][product][errback] csv_idx={csv_idx} failure_type={failure_type} url={url}")
+        print(f"[Spider][product][errback] ====== ERROR CAPTURADO ======")
+        print(f"[Spider][product][errback] csv_idx={csv_idx} failure_type={failure_type}")
+        print(f"[Spider][product][errback] url={url}")
         
         try:
             retail = failure.request.meta.get('retail')
@@ -120,39 +132,72 @@ class SimpleProductSpider(scrapy.Spider):
             producto = failure.request.meta.get('producto')
             marca = failure.request.meta.get('marca')
             
-            print(f"[Spider][product][errback] retail={retail} pais={pais} producto={producto}")
+            print(f"[Spider][product][errback] retail={retail} pais={pais} producto={producto} marca={marca}")
             
-            # Determinar el tipo de error y el código HTTP si aplica
-            error_details = {
-                'error_type': failure_type,
-                'error_message': str(failure.value)
-            }
+            # Construir mensaje de error detallado para guardar en html_raw
+            error_message = f"ERROR: {failure_type}\n"
+            error_message += f"URL: {url}\n"
+            error_message += f"Retail: {retail}\n"
+            error_message += f"Producto: {producto}\n"
+            error_message += f"Marca: {marca}\n"
+            error_message += f"País: {pais}\n"
+            error_message += f"CSV Index: {csv_idx}\n"
+            error_message += f"Timestamp: {failure.request.meta.get('download_latency', 'N/A')}\n"
+            error_message += "\n--- Detalles del Error ---\n"
             
             if failure.check(HttpError):
                 response = failure.value.response
-                error_details['http_code'] = response.status
-                print(f"[Spider][product][errback] http_code={response.status}")
+                error_message += f"HTTP Status: {response.status}\n"
+                error_message += f"HTTP Reason: {response.reason if hasattr(response, 'reason') else 'N/A'}\n"
+                error_message += f"Message: {str(failure.value)}\n"
+                print(f"[Spider][product][errback] HttpError - Status={response.status} Reason={response.reason if hasattr(response, 'reason') else 'N/A'}")
+                print(f"[Spider][product][errback] Full error: {str(failure.value)}")
             elif failure.check(TimeoutError):
-                print(f"[Spider][product][errback] TimeoutError - La petición tardó más de {self.settings.get('DOWNLOAD_TIMEOUT')}s")
+                timeout = self.settings.get('DOWNLOAD_TIMEOUT')
+                error_message += f"Timeout después de {timeout} segundos\n"
+                error_message += f"Message: {str(failure.value)}\n"
+                print(f"[Spider][product][errback] TimeoutError - Timeout={timeout}s")
+                print(f"[Spider][product][errback] Full error: {str(failure.value)}")
             elif failure.check(DNSLookupError):
-                print(f"[Spider][product][errback] DNSLookupError - No se pudo resolver el dominio")
+                error_message += "No se pudo resolver el dominio DNS\n"
+                error_message += f"Message: {str(failure.value)}\n"
+                print(f"[Spider][product][errback] DNSLookupError - Domain lookup failed")
+                print(f"[Spider][product][errback] Full error: {str(failure.value)}")
             elif failure.check(ConnectionRefusedError):
-                print(f"[Spider][product][errback] ConnectionRefusedError - Conexión rechazada")
+                error_message += "Conexión rechazada por el servidor\n"
+                error_message += f"Message: {str(failure.value)}\n"
+                print(f"[Spider][product][errback] ConnectionRefusedError - Server refused connection")
+                print(f"[Spider][product][errback] Full error: {str(failure.value)}")
             elif failure.check(ConnectionLost):
-                print(f"[Spider][product][errback] ConnectionLost - Conexión perdida")
+                error_message += "Conexión perdida durante la petición\n"
+                error_message += f"Message: {str(failure.value)}\n"
+                print(f"[Spider][product][errback] ConnectionLost - Connection lost during request")
+                print(f"[Spider][product][errback] Full error: {str(failure.value)}")
+            else:
+                error_message += f"Tipo de error no categorizado: {failure_type}\n"
+                error_message += f"Message: {str(failure.value)}\n"
+                print(f"[Spider][product][errback] Unknown error type: {failure_type}")
+                print(f"[Spider][product][errback] Full error: {str(failure.value)}")
             
-            # Guardar información del error en MongoDB para análisis posterior
+            # Agregar traceback si está disponible
+            if hasattr(failure, 'getTraceback'):
+                error_message += f"\n--- Traceback ---\n{failure.getTraceback()}\n"
+                print(f"[Spider][product][errback] Traceback available in error message")
+            
+            print(f"[Spider][product][errback] ============================")
+            
+            # Crear item NORMAL con error en html_raw (misma estructura que éxito)
             yield {
                 "url": url,
-                "html_raw": None,
+                "html_raw": error_message,  # Error como string detallado
                 "pais": pais,
                 "retail": retail,
                 "producto": producto,
                 "marca": marca,
-                "csv_idx": csv_idx,
-                "scraping_error": True,  # Flag para identificar errores
-                "error_details": error_details
+                "csv_idx": csv_idx
             }
             
         except Exception as e:
-            print(f"[Spider][product][errback][error] {str(e)}")
+            print(f"[Spider][product][errback][EXCEPTION] Error procesando errback: {str(e)}")
+            import traceback
+            print(f"[Spider][product][errback][EXCEPTION] {traceback.format_exc()}")

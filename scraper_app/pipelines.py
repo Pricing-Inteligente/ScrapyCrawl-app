@@ -59,23 +59,40 @@ class CleanRawHtmlPipeline:
 
         original_len = len(raw_html)
 
-        # 1️⃣ Limpieza inicial por regex (sin eliminar scripts ni comentarios)
-        cleaned = self._re_styles_blocks.sub("", raw_html)
+        # 1️⃣ Extraer el <body> completo (eliminar <head>, <html>, etc.)
+        try:
+            tree = html.fromstring(raw_html)
+            body = tree.find('.//body')
+            
+            if body is not None:
+                # Extraer el body CON su etiqueta y atributos incluidos
+                # Resultado: <body ...atributos...>contenido</body>
+                cleaned = html.tostring(body, encoding="unicode", method="html")
+                print(f"[Cleaner][{spider.name}] [extract_body] Extraído <body> con etiqueta ({original_len:,} -> {len(cleaned):,} chars)")
+            else:
+                # Si no hay body, usar el HTML completo
+                cleaned = raw_html
+                print(f"[Cleaner][{spider.name}] WARN: No se encontró <body>, usando HTML completo")
+        except Exception as e:
+            print(f"[Cleaner][{spider.name}] ERROR extrayendo body: {e}, usando HTML original")
+            cleaned = raw_html
+
+        # 2️⃣ Limpieza por regex (estilos, SVG, iframes, data-URIs)
+        cleaned = self._re_styles_blocks.sub("", cleaned)
         cleaned = self._re_svg_blocks.sub("", cleaned)
         cleaned = self._re_iframes.sub("", cleaned)
         cleaned = self._re_data_uri.sub("", cleaned)
-        print(f"[Cleaner][{spider.name}] [regex] ({original_len:,} -> {len(cleaned):,} chars)")
+        print(f"[Cleaner][{spider.name}] [regex] limpieza aplicada")
 
-        # 2️⃣ Limpieza estructural con lxml (manteniendo scripts y comentarios)
+        # 3️⃣ Limpieza estructural con lxml (manteniendo scripts y comentarios)
+        # NOTA: NO volver a parsear con fromstring() porque elimina el <body>
         try:
             cleaned = self._cleaner.clean_html(cleaned)
-            tree    = html.fromstring(cleaned)
-            cleaned = html.tostring(tree, encoding="unicode", method="html")
-            print(f"[Cleaner][{spider.name}] [lxml.clean_html] aplicado (scripts y comentarios conservados)")
+            print(f"[Cleaner][{spider.name}] [lxml.clean_html] aplicado (manteniendo <body>)")
         except Exception as e:
             print(f"[Cleaner][{spider.name}] ERROR lxml.clean_html: {e}")
 
-        # 3️⃣ Post-procesado
+        # 4️⃣ Post-procesado
         cleaned = self._re_multi_space.sub(" ", cleaned)
         cleaned = unicodedata.normalize("NFKC", cleaned).strip()
         print(f"[Cleaner][{spider.name}] [post] longitud_final={len(cleaned):,}")
@@ -85,15 +102,16 @@ class CleanRawHtmlPipeline:
 
 
 # ============================================================
-# 2. Product Loader - RETAIL-BASED DATABASE STRUCTURE
+# 2. Product Loader - RETAIL-BASED COLLECTION STRUCTURE
 # ============================================================
 class ProductMongoPipeline:
     """
     Items del spider simple_product_spider -> MongoDB
-    Nueva estructura: Una BD por retail, colecciones por producto
+    Estructura: BD fija, colecciones por retail
+    NOTA: Limpieza de BD se hace en el DAG, no en el pipeline
     """
 
-    print("[ProductMongo][LOAD] Class ProductMongoPipeline loaded (retail-based DB structure)")
+    print("[ProductMongo][LOAD] Class ProductMongoPipeline loaded (BD fija, colecciones por retail)")
 
     def open_spider(self, spider):
         if spider.name != "simple_product_spider":
@@ -101,16 +119,13 @@ class ProductMongoPipeline:
 
         self.run_ts = datetime.datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
         self.uri = spider.settings.get("MONGO_URI")
-        self.mongo_restart = spider.settings.getbool("MONGO_RESTART", False)
         self.is_prod = spider.settings.getbool("IS_PROD", False)
         
         print(f"[ProductMongo][OPEN] Conectando a MongoDB | uri={self.uri}")
         self.client = MongoClient(self.uri)
         
-        # Cache para BDs ya procesadas (evitar borrar múltiples veces)
-        self.processed_dbs = set()
-        
-        print("[ProductMongo][OPEN] Estructura: BD por retail, colecciones por producto")
+        print("[ProductMongo][OPEN] Estructura: BD fija, colecciones por retail")
+        print("[ProductMongo][OPEN] NOTA: Limpieza de BD se hace en DAG, no aquí")
 
     def close_spider(self, spider):
         if spider.name == "simple_product_spider":
@@ -118,16 +133,23 @@ class ProductMongoPipeline:
             print("[ProductMongo][CLOSE] Conexión Mongo cerrada")
 
     def _normalize_name(self, name):
-        """Normaliza nombre para usar como BD o colección"""
+        """
+        Normalización mínima para MongoDB - conserva nombre original del CSV.
+        MongoDB permite espacios, acentos y la mayoría de caracteres.
+        Solo elimina caracteres que MongoDB no permite en nombres de colección.
+        """
         if not name:
             return "default"
-        # Convertir a minúsculas, reemplazar espacios y caracteres especiales
-        normalized = name.lower()
-        normalized = normalized.replace(" ", "_")
-        normalized = normalized.replace(".", "_")
-        normalized = normalized.replace("-", "_")
-        # Remover caracteres no permitidos en nombres de MongoDB
-        normalized = re.sub(r'[^a-z0-9_]', '', normalized)
+        
+        # Solo eliminar/reemplazar caracteres que MongoDB NO permite
+        normalized = name.replace("$", "")  # MongoDB no permite $ en nombres
+        normalized = normalized.replace("\0", "")  # No permite caracteres null
+        normalized = normalized.strip()  # Quitar espacios al inicio/fin
+        
+        # Si empieza con "system.", agregar prefijo (reservado por MongoDB)
+        if normalized.lower().startswith("system."):
+            normalized = "retail_" + normalized
+        
         return normalized if normalized else "default"
 
     def process_item(self, item, spider):
@@ -139,31 +161,20 @@ class ProductMongoPipeline:
         retail = item.get("retail", "default")
         producto = item.get("producto", "default")
         
-        # Normalizar nombres
-        db_name = self._normalize_name(retail)
-        col_name = self._normalize_name(producto)
+        # Normalizar nombre del retail para usar como colección
+        col_name = self._normalize_name(retail)
         
-        # Agregar prefijo según ambiente
-        if self.is_prod:
-            db_name = f"raw_productos_playwright_{db_name}"
-        else:
-            db_name = f"TEST_raw_productos_playwright_{db_name}"
+        # BD fija según ambiente (colecciones por retail)
+        db_name = "raw_productos_playwright" if self.is_prod else "TEST_raw_productos_playwright"
         
-        # Conectar a la BD del retail
+        # Conectar a la BD fija
         db = self.client[db_name]
         
-        # MODO RESTART: borrar colecciones solo la primera vez que se procesa esta BD
-        if self.mongo_restart and db_name not in self.processed_dbs:
-            print(f"[ProductMongo][RESTART] Borrando colecciones en DB={db_name}")
-            for c in db.list_collection_names():
-                db[c].drop()
-                print(f"[ProductMongo][RESTART] [drop] db={db_name} coleccion={c}")
-            self.processed_dbs.add(db_name)
-        
-        # Obtener colección del producto
+        # Obtener colección del retail (colección = retail, no producto)
+        # NOTA: La limpieza de BD se hace en el DAG antes de iniciar scraping
         col = db[col_name]
 
-        # Crear documento
+        # Crear documento (producto ahora es campo dentro del documento)
         doc = {
             "fecha_scraping": self.run_ts,
             "producto": producto,
@@ -173,11 +184,6 @@ class ProductMongoPipeline:
             "url":      item.get("url"),
             "data": {"html_raw": item.get("html_raw")},
         }
-        
-        # Guardar información de errores si existe
-        if item.get("scraping_error"):
-            doc["scraping_error"] = True
-            doc["error_details"] = item.get("error_details", {})
 
         csv_idx = item.get('csv_idx', 'N/A')
         print(
@@ -210,12 +216,8 @@ class VariableMongoPipeline:
         print(f"[VariableMongo][OPEN] Conectando a MongoDB | uri={uri} db={db_n}")
         self.client = MongoClient(uri)
         self.db     = self.client[db_n]
-
-        if spider.settings.getbool("MONGO_RESTART", False):
-            print("[VariableMongo][OPEN] MODO RESTART: borrando colecciones")
-            for c in self.db.list_collection_names():
-                self.db[c].drop()
-                print(f"[VariableMongo][OPEN] [drop] coleccion={c}")
+        
+        print("[VariableMongo][OPEN] NOTA: Limpieza de BD se hace en DAG, no aquí")
 
     def close_spider(self, spider):
         if spider.name == "simple_variable_spider":

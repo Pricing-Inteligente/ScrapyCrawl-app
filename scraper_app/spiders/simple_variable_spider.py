@@ -63,7 +63,9 @@ class SimpleVariableSpider(scrapy.Spider):
         url = failure.request.url
         failure_type = type(failure.value).__name__
         
-        print(f"[Spider][variable][errback] csv_idx={csv_idx} failure_type={failure_type} url={url}")
+        print(f"[Spider][variable][errback] ====== ERROR CAPTURADO ======")
+        print(f"[Spider][variable][errback] csv_idx={csv_idx} failure_type={failure_type}")
+        print(f"[Spider][variable][errback] url={url}")
         
         try:
             pais = failure.request.meta.get('pais')
@@ -71,38 +73,69 @@ class SimpleVariableSpider(scrapy.Spider):
             
             print(f"[Spider][variable][errback] pais={pais} variable={variable}")
             
-            # Determinar el tipo de error y el código HTTP si aplica
-            error_details = {
-                'error_type': failure_type,
-                'error_message': str(failure.value)
-            }
+            # Construir mensaje de error detallado para guardar en html_raw
+            error_message = f"ERROR: {failure_type}\n"
+            error_message += f"URL: {url}\n"
+            error_message += f"Variable: {variable}\n"
+            error_message += f"País: {pais}\n"
+            error_message += f"CSV Index: {csv_idx}\n"
+            error_message += f"Timestamp: {failure.request.meta.get('download_latency', 'N/A')}\n"
+            error_message += "\n--- Detalles del Error ---\n"
             
             if failure.check(HttpError):
                 response = failure.value.response
-                error_details['http_code'] = response.status
-                print(f"[Spider][variable][errback] http_code={response.status}")
+                error_message += f"HTTP Status: {response.status}\n"
+                error_message += f"HTTP Reason: {response.reason if hasattr(response, 'reason') else 'N/A'}\n"
+                error_message += f"Message: {str(failure.value)}\n"
+                print(f"[Spider][variable][errback] HttpError - Status={response.status} Reason={response.reason if hasattr(response, 'reason') else 'N/A'}")
+                print(f"[Spider][variable][errback] Full error: {str(failure.value)}")
             elif failure.check(TimeoutError):
-                print(f"[Spider][variable][errback] TimeoutError - La petición tardó más de {self.settings.get('DOWNLOAD_TIMEOUT')}s")
+                timeout = self.settings.get('DOWNLOAD_TIMEOUT')
+                error_message += f"Timeout después de {timeout} segundos\n"
+                error_message += f"Message: {str(failure.value)}\n"
+                print(f"[Spider][variable][errback] TimeoutError - Timeout={timeout}s")
+                print(f"[Spider][variable][errback] Full error: {str(failure.value)}")
             elif failure.check(DNSLookupError):
-                print(f"[Spider][variable][errback] DNSLookupError - No se pudo resolver el dominio")
+                error_message += "No se pudo resolver el dominio DNS\n"
+                error_message += f"Message: {str(failure.value)}\n"
+                print(f"[Spider][variable][errback] DNSLookupError - Domain lookup failed")
+                print(f"[Spider][variable][errback] Full error: {str(failure.value)}")
             elif failure.check(ConnectionRefusedError):
-                print(f"[Spider][variable][errback] ConnectionRefusedError - Conexión rechazada")
+                error_message += "Conexión rechazada por el servidor\n"
+                error_message += f"Message: {str(failure.value)}\n"
+                print(f"[Spider][variable][errback] ConnectionRefusedError - Server refused connection")
+                print(f"[Spider][variable][errback] Full error: {str(failure.value)}")
             elif failure.check(ConnectionLost):
-                print(f"[Spider][variable][errback] ConnectionLost - Conexión perdida")
+                error_message += "Conexión perdida durante la petición\n"
+                error_message += f"Message: {str(failure.value)}\n"
+                print(f"[Spider][variable][errback] ConnectionLost - Connection lost during request")
+                print(f"[Spider][variable][errback] Full error: {str(failure.value)}")
+            else:
+                error_message += f"Tipo de error no categorizado: {failure_type}\n"
+                error_message += f"Message: {str(failure.value)}\n"
+                print(f"[Spider][variable][errback] Unknown error type: {failure_type}")
+                print(f"[Spider][variable][errback] Full error: {str(failure.value)}")
             
-            # Guardar información del error en MongoDB para análisis posterior
+            # Agregar traceback si está disponible
+            if hasattr(failure, 'getTraceback'):
+                error_message += f"\n--- Traceback ---\n{failure.getTraceback()}\n"
+                print(f"[Spider][variable][errback] Traceback available in error message")
+            
+            print(f"[Spider][variable][errback] ============================")
+            
+            # Crear item NORMAL con error en html_raw (misma estructura que éxito)
             yield {
                 "url": url,
-                "html_raw": None,
+                "html_raw": error_message,  # Error como string detallado
                 "pais": pais,
                 "variable": variable,
-                "csv_idx": csv_idx,
-                "scraping_error": True,  # Flag para identificar errores
-                "error_details": error_details
+                "csv_idx": csv_idx
             }
             
         except Exception as e:
-            print(f"[Spider][variable][errback][error] {str(e)}")
+            print(f"[Spider][variable][errback][EXCEPTION] Error procesando errback: {str(e)}")
+            import traceback
+            print(f"[Spider][variable][errback][EXCEPTION] {traceback.format_exc()}")
 
 
 

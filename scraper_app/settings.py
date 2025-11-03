@@ -7,9 +7,8 @@ MONGO_RESTART = True if os.environ.get("MONGO_RESTART", "False") == "True" else 
 # ---------------- MongoDB ----------------
 MONGO_URI = os.environ.get("MONGO_URI", "mongodb://host.docker.internal:27017")
 
-# NOTA: Con la nueva estructura retail-based, MONGO_PRODUCTS_DB ya no se usa directamente
-# Las BDs de productos se crean dinámicamente: raw_productos_playwright_{retail} o TEST_raw_productos_playwright_{retail}
-#MONGO_PRODUCTS_DB  = "raw_productos_playwright" if IS_PROD else "TEST_raw_productos_playwright"
+# BD fija para productos, colecciones por retail
+MONGO_PRODUCTS_DB = "raw_productos_playwright" if IS_PROD else "TEST_raw_productos_playwright"
 MONGO_VARIABLES_DB = "raw_variables_playwright" if IS_PROD else "TEST_raw_variables_playwright"
 
 MONGO_COLLECTION = "" # La colección se define dinámicamente en el pipeline
@@ -30,7 +29,7 @@ print("[SETTINGS] =========================================")
 print(f"[SETTINGS] IS_PROD={IS_PROD}")
 print(f"[SETTINGS] MONGO_RESTART={MONGO_RESTART}")
 print(f"[SETTINGS] MONGO_URI={MONGO_URI}")
-print(f"[SETTINGS] PRODUCTS: Retail-based DBs (raw_productos_playwright_{{retail}})")
+print(f"[SETTINGS] MONGO_PRODUCTS_DB={MONGO_PRODUCTS_DB} (colecciones por retail)")
 print(f"[SETTINGS] MONGO_VARIABLES_DB={MONGO_VARIABLES_DB}")
 print("[SETTINGS] =========================================")
 
@@ -66,7 +65,8 @@ ADDONS = {}
 #USER_AGENT = "scraper_app (+http://www.yourdomain.com)"
 
 # Obey robots.txt rules
-ROBOTSTXT_OBEY = True
+# Se desactiva para permitir el scraping de todos los productos
+ROBOTSTXT_OBEY = False
 
 # Concurrency and throttling settings
 CONCURRENT_REQUESTS = 16
