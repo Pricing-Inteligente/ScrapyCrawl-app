@@ -59,38 +59,35 @@ class CleanRawHtmlPipeline:
 
         original_len = len(raw_html)
 
-        # 1️⃣ Extraer el <body> completo (eliminar <head>, <html>, etc.)
+        # 1️⃣ Limpieza por regex PRIMERO (en el HTML completo)
+        cleaned = self._re_styles_blocks.sub("", raw_html)
+        cleaned = self._re_svg_blocks.sub("", cleaned)
+        cleaned = self._re_iframes.sub("", cleaned)
+        cleaned = self._re_data_uri.sub("", cleaned)
+        print(f"[Cleaner][{spider.name}] [regex] limpieza aplicada ({original_len:,} -> {len(cleaned):,} chars)")
+
+        # 2️⃣ Limpieza estructural con lxml (en HTML completo, mantiene estructura)
         try:
-            tree = html.fromstring(raw_html)
+            cleaned = self._cleaner.clean_html(cleaned)
+            print(f"[Cleaner][{spider.name}] [lxml.clean_html] aplicado en HTML completo")
+        except Exception as e:
+            print(f"[Cleaner][{spider.name}] ERROR lxml.clean_html: {e}")
+
+        # 3️⃣ AHORA extraer el <body> (después de limpiar, mantiene etiqueta)
+        try:
+            tree = html.fromstring(cleaned)
             body = tree.find('.//body')
             
             if body is not None:
                 # Extraer el body CON su etiqueta y atributos incluidos
                 # Resultado: <body ...atributos...>contenido</body>
                 cleaned = html.tostring(body, encoding="unicode", method="html")
-                print(f"[Cleaner][{spider.name}] [extract_body] Extraído <body> con etiqueta ({original_len:,} -> {len(cleaned):,} chars)")
+                print(f"[Cleaner][{spider.name}] [extract_body] Extraído <body> con etiqueta ({len(cleaned):,} chars)")
             else:
-                # Si no hay body, usar el HTML completo
-                cleaned = raw_html
-                print(f"[Cleaner][{spider.name}] WARN: No se encontró <body>, usando HTML completo")
+                # Si no hay body, usar el HTML limpio completo
+                print(f"[Cleaner][{spider.name}] WARN: No se encontró <body>, usando HTML limpio completo")
         except Exception as e:
-            print(f"[Cleaner][{spider.name}] ERROR extrayendo body: {e}, usando HTML original")
-            cleaned = raw_html
-
-        # 2️⃣ Limpieza por regex (estilos, SVG, iframes, data-URIs)
-        cleaned = self._re_styles_blocks.sub("", cleaned)
-        cleaned = self._re_svg_blocks.sub("", cleaned)
-        cleaned = self._re_iframes.sub("", cleaned)
-        cleaned = self._re_data_uri.sub("", cleaned)
-        print(f"[Cleaner][{spider.name}] [regex] limpieza aplicada")
-
-        # 3️⃣ Limpieza estructural con lxml (manteniendo scripts y comentarios)
-        # NOTA: NO volver a parsear con fromstring() porque elimina el <body>
-        try:
-            cleaned = self._cleaner.clean_html(cleaned)
-            print(f"[Cleaner][{spider.name}] [lxml.clean_html] aplicado (manteniendo <body>)")
-        except Exception as e:
-            print(f"[Cleaner][{spider.name}] ERROR lxml.clean_html: {e}")
+            print(f"[Cleaner][{spider.name}] ERROR extrayendo body: {e}, continuando con HTML limpio")
 
         # 4️⃣ Post-procesado
         cleaned = self._re_multi_space.sub(" ", cleaned)
