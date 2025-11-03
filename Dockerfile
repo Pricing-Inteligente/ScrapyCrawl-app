@@ -1,5 +1,5 @@
 # Imagen base
-FROM python:3.11-slim
+FROM python:3.10-slim
 
 # Evitar buffering en stdout/stderr
 ENV PYTHONUNBUFFERED=1
@@ -67,4 +67,4 @@ RUN playwright install-deps chromium
 COPY . .
 
 # Comando por defecto (puede sobrescribirse desde Airflow)
-# CMD ["scrapy", "crawl", "simple_product_spider"]
+ CMD ["scrapy", "crawl", "simple_product_spider"]

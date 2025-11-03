@@ -79,17 +79,17 @@
 
 ## 🐍 Actualización de Python
 
-### Cambio: Python 3.9 → 3.11
+### Cambio: Python 3.9 → 3.10
 
 **Razones:**
-1. ✅ **Rendimiento**: ~25% más rápido
-2. ✅ **Compatibilidad**: Mejor con paquetes modernos
-3. ✅ **Seguridad**: Más actualizaciones de seguridad
-4. ✅ **Features**: Mejor manejo de async, typing mejorado
+1. ✅ **Estabilidad**: Versión madura y probada en producción
+2. ✅ **Compatibilidad**: Excelente con todas las dependencias
+3. ✅ **Soporte**: Hasta octubre 2026
+4. ✅ **Balance**: Rendimiento mejorado vs 3.9, sin riesgos de 3.11+
 
 **Dockerfile:**
 ```dockerfile
-FROM python:3.11-slim  # Antes: python:3.9-slim
+FROM python:3.10-slim  # Antes: python:3.9-slim
 ```
 
 ---
@@ -122,7 +122,7 @@ pyee>=13.0.0
 | **Paquetes** | 143 | ~110 | -23% |
 | **Tamaño** | ~6-7 GB | ~1.5-2 GB | -70% |
 | **Tiempo Build** | ~40 min | ~12-15 min | -65% |
-| **Python** | 3.9 | 3.11 | +25% velocidad |
+| **Python** | 3.9 | 3.10 | Estabilidad |
 
 ---
 
@@ -170,17 +170,19 @@ pipreqs --force .
 
 ## 📝 Checklist de Compatibilidad
 
-- [x] Scrapy 2.13.2 funciona con Python 3.11
-- [x] Playwright 1.40+ funciona con Python 3.11
+- [x] Scrapy 2.13.2 funciona con Python 3.10
+- [x] Playwright 1.40+ funciona con Python 3.10
 - [x] pyee>=13 resuelve conflicto con Playwright
-- [x] pandas 2.0.3 compatible con Python 3.11
-- [x] pymongo 4.7+ compatible con Python 3.11
+- [x] pandas 2.0.3 compatible con Python 3.10
+- [x] pymongo 4.7+ compatible con Python 3.10
+- [x] yarl>=1.9.0 compatible con Python 3.10
+- [x] frozenlist>=1.4.0 compatible con Python 3.10
 - [x] Todas las dependencias core testeadas
 
 ---
 
 **Fecha de optimización**: Octubre 28, 2025  
-**Versión Python**: 3.11-slim  
+**Versión Python**: 3.10-slim  
 **Ahorro total**: ~4.5 GB + 25 minutos de build  
 **Estado**: ✅ Producción ready
 

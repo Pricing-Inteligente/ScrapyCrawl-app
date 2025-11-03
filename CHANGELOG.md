@@ -13,9 +13,9 @@
 ### 🔧 Mejoras
 
 #### Python Upgrade
-- ⬆️ Actualizado de Python 3.9 → **Python 3.11**
-- 🚀 ~25% más rápido en ejecución
-- ✅ Mejor compatibilidad con dependencias modernas
+- ⬆️ Actualizado de Python 3.9 → **Python 3.10**
+- ✅ Excelente estabilidad y compatibilidad
+- ✅ Soporte extendido hasta octubre 2026
 
 #### Optimización de Dependencias
 - 🗑️ Eliminadas ~30 dependencias pesadas/inútiles
@@ -78,7 +78,7 @@
 
 | Métrica | v1.0 | v2.0 | Mejora |
 |---------|------|------|--------|
-| Python | 3.9 | 3.11 | +25% velocidad |
+| Python | 3.9 | 3.10 | Estable |
 | Paquetes | 143 | 110 | -23% |
 | Tamaño | 6-7 GB | 1.5-2 GB | -70% |
 | Build Time | 40 min | 12-15 min | -65% |

@@ -6,6 +6,7 @@ scrapy-playwright>=0.0.36
 playwright>=1.40.0
 beautifulsoup4==4.13.4
 lxml>=4.6.3
+lxml_html_clean
 parsel==1.10.0
 
 # ============================================================

@@ -7,10 +7,10 @@ MONGO_RESTART = True if os.environ.get("MONGO_RESTART", "False") == "True" else 
 # ---------------- MongoDB ----------------
 MONGO_URI = os.environ.get("MONGO_URI", "mongodb://host.docker.internal:27017")
 
-#MONGO_PRODUCTS_DB  = "raw_productos" if IS_PROD else "TEST_raw_productos" # BD para productos
-#MONGO_VARIABLES_DB = "raw_variables" if IS_PROD else "TEST_raw_variables" # BD para variables
-MONGO_PRODUCTS_DB  = "raw_productos_playwright" if IS_PROD else "TEST_raw_productos_playwright" # BD para productos
-MONGO_VARIABLES_DB = "raw_variables_playwright" if IS_PROD else "TEST_raw_variables_playwright" # BD para variables
+# NOTA: Con la nueva estructura retail-based, MONGO_PRODUCTS_DB ya no se usa directamente
+# Las BDs de productos se crean dinámicamente: raw_productos_playwright_{retail} o TEST_raw_productos_playwright_{retail}
+#MONGO_PRODUCTS_DB  = "raw_productos_playwright" if IS_PROD else "TEST_raw_productos_playwright"
+MONGO_VARIABLES_DB = "raw_variables_playwright" if IS_PROD else "TEST_raw_variables_playwright"
 
 MONGO_COLLECTION = "" # La colección se define dinámicamente en el pipeline
 
@@ -24,6 +24,15 @@ ITEM_PIPELINES = {
 
 # ---------------- Paths ----------------
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) # Define el directorio base del proyecto
+
+# ---------------- Boot-time Logging ----------------
+print("[SETTINGS] =========================================")
+print(f"[SETTINGS] IS_PROD={IS_PROD}")
+print(f"[SETTINGS] MONGO_RESTART={MONGO_RESTART}")
+print(f"[SETTINGS] MONGO_URI={MONGO_URI}")
+print(f"[SETTINGS] PRODUCTS: Retail-based DBs (raw_productos_playwright_{{retail}})")
+print(f"[SETTINGS] MONGO_VARIABLES_DB={MONGO_VARIABLES_DB}")
+print("[SETTINGS] =========================================")
 
 # ---------------- Logging ----------------
 
@@ -63,7 +72,19 @@ ROBOTSTXT_OBEY = True
 CONCURRENT_REQUESTS = 16
 CONCURRENT_REQUESTS_PER_DOMAIN = 4  # o 8 según lo permita el servidor
 DOWNLOAD_DELAY = 0.2 
-DOWNLOAD_TIMEOUT = 15  
+DOWNLOAD_TIMEOUT = 60  # Aumentado a 60 segundos para sitios lentos
+
+# ============================================================
+# Retry Configuration - Reintentos automáticos
+# ============================================================
+RETRY_ENABLED = True
+RETRY_TIMES = 3  # Número de reintentos antes de rendirse
+RETRY_HTTP_CODES = [500, 502, 503, 504, 408, 429, 403, 404]  # Códigos HTTP a reintentar
+RETRY_PRIORITY_ADJUST = -1  # Prioridad más baja para reintentos
+
+# HttpError middleware - permitir que los errores HTTP lleguen al errback
+HTTPERROR_ALLOWED_CODES = []  # Dejar vacío para usar el comportamiento por defecto
+HTTPERROR_ALLOW_ALL = False  # No permitir todos los códigos, solo reintentar los específicos  
 
 # Disable cookies (enabled by default)
 #COOKIES_ENABLED = False
@@ -110,14 +131,18 @@ PLAYWRIGHT_LAUNCH_OPTIONS = {
 }
 
 # Configuraciones adicionales de Playwright
-PLAYWRIGHT_DEFAULT_NAVIGATION_TIMEOUT = 30000  # 30 segundos
+PLAYWRIGHT_DEFAULT_NAVIGATION_TIMEOUT = 60000  # 60 segundos - aumentado para sitios lentos
 PLAYWRIGHT_MAX_CONTEXTS = 10  # Número máximo de contextos de navegador
 PLAYWRIGHT_CONTEXTS = {
     "default": {
         "viewport": {"width": 1920, "height": 1080},
-        "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+        "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        "ignore_https_errors": True,  # Ignorar errores de certificados SSL
     }
 }
+
+# Configuración de contexto de página para Playwright
+PLAYWRIGHT_ABORT_REQUEST = lambda request: request.resource_type in ["image", "stylesheet", "font", "media"] if False else False  # Opcional: bloquear recursos pesados
 
 # Enable or disable extensions
 # See https://docs.scrapy.org/en/latest/topics/extensions.html

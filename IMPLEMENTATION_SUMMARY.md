@@ -30,14 +30,15 @@
 
 ### 2. ✅ `Dockerfile`
 **Cambios**:
-- ✏️ **Python actualizado de 3.9 → 3.11** (mejor rendimiento, ~25% más rápido)
+- ✏️ **Python actualizado de 3.9 → 3.10** (mejor compatibilidad y estabilidad)
 - ➕ Instalación de dependencias del sistema para Playwright (33 paquetes)
+- ➕ Build tools (gcc, g++, make) para compilar dependencias
 - ➕ Comandos para instalar Chromium
 - ➕ Comandos para instalar dependencias de Chromium
 
 **Líneas clave**:
 ```dockerfile
-FROM python:3.11-slim  # ← Actualizado de 3.9
+FROM python:3.10-slim  # ← Actualizado de 3.9
 
 # Instalar dependencias del sistema para Playwright
 RUN apt-get update && apt-get install -y \

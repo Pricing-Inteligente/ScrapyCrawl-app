@@ -1,19 +1,19 @@
-﻿Pais,Retail,Producto,Nombre marca,URL,Tipo Pagina,Captcha?
-Mexico,Bodega Aurrera,Café molido,"Nescafé	",https://despensa.bodegaaurrera.com.mx/ip/cafe-soluble-nescafe-clasico-400-g/00750105862020?from=/search,D,no
-Mexico,Chedraui,Pan de molde,Nature Own,https://www.chedraui.com.mx/pan-natures-own-blanco-624g-3750236/p,D,recaptcha
-Mexico,Alsuper,Arroz,Knorr,https://www.alsuper.com/producto/arroz-instantaneo-403429,D,no
-Brasil,Pao de Açúcar,Refrescos de cola ,Fanta,https://www.paodeacucar.com/produto/106062/refrigerante-laranja-fanta-garrafa-600ml,D,no
-Brasil,Bretas,Cerveza,Corona,https://www.bretas.com.br/cerveja-corona-extra-long-neck-330ml/p,D,recaptcha
-Argentina,Dia,Refrescos de cola,Dia  ,https://diaonline.supermercadosdia.com.ar/gaseosa-cola-dia-15-lt-24841/p,D,recaptcha
-Colombia,Olimpica,Leche liquida,Olimpica,https://www.olimpica.com/leche-uht-olimpica/p,D,recaptcha
-Colombia,D1,Azucar,Riopaila,https://domicilios.tiendasd1.com/p/azucar-morena-1000-grs-12000250,D,
-Chile,Jumbo,Huevos,Santa Marta,https://www.jumbo.cl/huevos-extra-color-santa-marta-bandeja-12-unid/p,D,no
-Chile,Unimarc,Pasta seca,Carozzi  ,https://www.unimarc.cl/product/carozzi-spaghetti-n-5-400-g,D,recaptcha
-Peru,Plaza Vea,Pan de molde,Bell's,https://www.plazavea.com.pe/pan-de-molde-blanco-bells-mediano-bolsa-500g/p,D,no
-Peru,Vivanda,Pan de molde,Union,https://www.vivanda.com.pe/pan-fuente-union-bolsa-780g/p,D,recaptcha
-Ecuador,Mi Comisariato,Leche,Tru,https://www.frecuento.com/leche-tru-entera-1l/908948/,D,recaptcha
-Ecuador,Mi Comisariato,Leche,Mi Comisariato,https://www.frecuento.com/leche-mi-comisariato-entera-funda-1l/915269/,D,recaptcha
-Costa Rica,MegaSuper,Arroz,Luisiana,https://www.megasuper.com/p/arroz-luisiana-91-grano-entero-7441000727444,D,no
-Panama,Riba Smith,Huevos,Mamá Gallina,https://www.ribasmith.com/index.php/333939-huevos%20grandes%20mama%20gallina.html,D,no
-Paraguay,Stock,Cafe,Nescafe,https://www.stock.com.py/products/299642-cafe-matinal-suave-nescafe-160gr.aspx,D,no
-Paraguay,Biggie Express,Papas,McCain,https://biggie.com.py/item/papas-fritas-mc-cain-smiles-de-700-gr-7797906054956,D,no
+Pais,Retail,Producto,Nombre marca,URL,Tipo Pagina,Captcha?
+Mexico,Bodega Aurrera,cafe_molido,Nescafé	,https://despensa.bodegaaurrera.com.mx/ip/cafe-soluble-nescafe-clasico-400-g/00750105862020?from=/search,D,no
+Mexico,Chedraui,pan_de_molde,Nature Own,https://www.chedraui.com.mx/pan-natures-own-blanco-624g-3750236/p,D,recaptcha
+Mexico,Alsuper,arroz,Knorr,https://www.alsuper.com/producto/arroz-instantaneo-403429,D,no
+Brasil,Pao de Açúcar,refrescos_de_cola,Fanta,https://www.paodeacucar.com/produto/106062/refrigerante-laranja-fanta-garrafa-600ml,D,no
+Brasil,Bretas,cerveza,Corona,https://www.bretas.com.br/cerveja-corona-extra-long-neck-330ml/p,D,recaptcha
+Argentina,Dia,refrescos_de_cola,Dia  ,https://diaonline.supermercadosdia.com.ar/gaseosa-cola-dia-15-lt-24841/p,D,recaptcha
+Colombia,Olimpica,leche_liquida,Olimpica,https://www.olimpica.com/leche-uht-olimpica/p,D,recaptcha
+Colombia,D1,azucar,Riopaila,https://domicilios.tiendasd1.com/p/azucar-morena-1000-grs-12000250,D,
+Chile,Jumbo,huevo,Santa Marta,https://www.jumbo.cl/huevos-extra-color-santa-marta-bandeja-12-unid/p,D,no
+Chile,Unimarc,pasta_seca,Carozzi  ,https://www.unimarc.cl/product/carozzi-spaghetti-n-5-400-g,D,recaptcha
+Peru,Plaza Vea,pan_de_molde,Bell's,https://www.plazavea.com.pe/pan-de-molde-blanco-bells-mediano-bolsa-500g/p,D,no
+Peru,Vivanda,pan_de_molde,Union,https://www.vivanda.com.pe/pan-fuente-union-bolsa-780g/p,D,recaptcha
+Ecuador,Mi Comisariato,leche,Tru,https://www.frecuento.com/leche-tru-entera-1l/908948/,D,recaptcha
+Ecuador,Mi Comisariato,leche,Mi Comisariato,https://www.frecuento.com/leche-mi-comisariato-entera-funda-1l/915269/,D,recaptcha
+Costa Rica,MegaSuper,arroz,Luisiana,https://www.megasuper.com/p/arroz-luisiana-91-grano-entero-7441000727444,D,no
+Panama,Riba Smith,huevo,Mamá Gallina,https://www.ribasmith.com/index.php/333939-huevos%20grandes%20mama%20gallina.html,D,no
+Paraguay,Stock,cafe,Nescafe,https://www.stock.com.py/products/299642-cafe-matinal-suave-nescafe-160gr.aspx,D,no
+Paraguay,Biggie Express,papa,McCain,https://biggie.com.py/item/papas-fritas-mc-cain-smiles-de-700-gr-7797906054956,D,no
