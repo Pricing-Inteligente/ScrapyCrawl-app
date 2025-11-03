@@ -72,7 +72,7 @@ ROBOTSTXT_OBEY = False
 CONCURRENT_REQUESTS = 16
 CONCURRENT_REQUESTS_PER_DOMAIN = 4  # o 8 según lo permita el servidor
 DOWNLOAD_DELAY = 0.2 
-DOWNLOAD_TIMEOUT = 60  # Aumentado a 60 segundos para sitios lentos
+DOWNLOAD_TIMEOUT = 240  # 4 minutos para sitios lentos
 
 # ============================================================
 # Retry Configuration - Reintentos automáticos
@@ -131,7 +131,7 @@ PLAYWRIGHT_LAUNCH_OPTIONS = {
 }
 
 # Configuraciones adicionales de Playwright
-PLAYWRIGHT_DEFAULT_NAVIGATION_TIMEOUT = 60000  # 60 segundos - aumentado para sitios lentos
+PLAYWRIGHT_DEFAULT_NAVIGATION_TIMEOUT = 240000  # 4 minutos - aumentado para sitios muy lentos
 PLAYWRIGHT_MAX_CONTEXTS = 10  # Número máximo de contextos de navegador
 PLAYWRIGHT_CONTEXTS = {
     "default": {

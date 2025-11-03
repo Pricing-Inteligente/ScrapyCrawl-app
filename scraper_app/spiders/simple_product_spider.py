@@ -64,9 +64,13 @@ class SimpleProductSpider(scrapy.Spider):
                         # ========== Playwright Configuration ==========
                         'playwright': True,
                         'playwright_include_page': False,  # No pasar el objeto page al callback
+                        'playwright_page_goto_kwargs': {
+                            'wait_until': 'domcontentloaded',  # Más rápido que 'load', solo espera el DOM
+                            'timeout': 300000,  # 5 minutos para casos muy lentos
+                        },
                         'playwright_page_methods': [
                             # 1. Esperar a que la red esté inactiva (contenido dinámico cargado)
-                            PageMethod('wait_for_load_state', 'networkidle'),
+                            PageMethod('wait_for_load_state', 'networkidle', timeout=300000),
                             # 2. Scroll progresivo para activar lazy loading
                             PageMethod('evaluate', 'window.scrollTo(0, document.body.scrollHeight / 4)'),
                             PageMethod('wait_for_timeout', 800),
@@ -117,6 +121,13 @@ class SimpleProductSpider(scrapy.Spider):
     def errback(self, failure):
         from scrapy.spidermiddlewares.httperror import HttpError
         from twisted.internet.error import TimeoutError, DNSLookupError, ConnectionRefusedError, ConnectionLost
+        from scrapy.exceptions import IgnoreRequest
+        
+        # Importar TimeoutError de Playwright si está disponible
+        try:
+            from playwright._impl._errors import TimeoutError as PlaywrightTimeoutError
+        except ImportError:
+            PlaywrightTimeoutError = None
         
         csv_idx = failure.request.meta.get('csv_idx')
         url = failure.request.url
@@ -151,6 +162,22 @@ class SimpleProductSpider(scrapy.Spider):
                 error_message += f"HTTP Reason: {response.reason if hasattr(response, 'reason') else 'N/A'}\n"
                 error_message += f"Message: {str(failure.value)}\n"
                 print(f"[Spider][product][errback] HttpError - Status={response.status} Reason={response.reason if hasattr(response, 'reason') else 'N/A'}")
+                print(f"[Spider][product][errback] Full error: {str(failure.value)}")
+            elif PlaywrightTimeoutError and failure.check(PlaywrightTimeoutError):
+                timeout = self.settings.get('PLAYWRIGHT_DEFAULT_NAVIGATION_TIMEOUT', 240000) / 1000
+                error_message += f"Playwright Timeout después de {timeout} segundos\n"
+                error_message += f"El navegador no pudo cargar la página completamente\n"
+                error_message += f"Evento esperado: domcontentloaded + networkidle\n"
+                error_message += f"Message: {str(failure.value)}\n"
+                print(f"[Spider][product][errback] PlaywrightTimeoutError - Timeout={timeout}s")
+                print(f"[Spider][product][errback] Página no cargó completamente (domcontentloaded/networkidle)")
+                print(f"[Spider][product][errback] Full error: {str(failure.value)}")
+            elif failure.check(IgnoreRequest):
+                error_message += "Bloqueado por robots.txt del sitio\n"
+                error_message += f"Scrapy respeta ROBOTSTXT_OBEY=True\n"
+                error_message += f"Message: {str(failure.value)}\n"
+                print(f"[Spider][product][errback] IgnoreRequest - Bloqueado por robots.txt")
+                print(f"[Spider][product][errback] Para desactivar: cambiar ROBOTSTXT_OBEY=False en settings.py")
                 print(f"[Spider][product][errback] Full error: {str(failure.value)}")
             elif failure.check(TimeoutError):
                 timeout = self.settings.get('DOWNLOAD_TIMEOUT')

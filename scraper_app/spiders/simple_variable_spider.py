@@ -58,6 +58,7 @@ class SimpleVariableSpider(scrapy.Spider):
     def errback(self, failure):
         from scrapy.spidermiddlewares.httperror import HttpError
         from twisted.internet.error import TimeoutError, DNSLookupError, ConnectionRefusedError, ConnectionLost
+        from scrapy.exceptions import IgnoreRequest
         
         csv_idx = failure.request.meta.get('csv_idx')
         url = failure.request.url
@@ -88,6 +89,13 @@ class SimpleVariableSpider(scrapy.Spider):
                 error_message += f"HTTP Reason: {response.reason if hasattr(response, 'reason') else 'N/A'}\n"
                 error_message += f"Message: {str(failure.value)}\n"
                 print(f"[Spider][variable][errback] HttpError - Status={response.status} Reason={response.reason if hasattr(response, 'reason') else 'N/A'}")
+                print(f"[Spider][variable][errback] Full error: {str(failure.value)}")
+            elif failure.check(IgnoreRequest):
+                error_message += "Bloqueado por robots.txt del sitio\n"
+                error_message += f"Scrapy respeta ROBOTSTXT_OBEY=True\n"
+                error_message += f"Message: {str(failure.value)}\n"
+                print(f"[Spider][variable][errback] IgnoreRequest - Bloqueado por robots.txt")
+                print(f"[Spider][variable][errback] Para desactivar: cambiar ROBOTSTXT_OBEY=False en settings.py")
                 print(f"[Spider][variable][errback] Full error: {str(failure.value)}")
             elif failure.check(TimeoutError):
                 timeout = self.settings.get('DOWNLOAD_TIMEOUT')
