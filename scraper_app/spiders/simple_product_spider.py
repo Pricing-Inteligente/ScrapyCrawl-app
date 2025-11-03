@@ -66,11 +66,11 @@ class SimpleProductSpider(scrapy.Spider):
                         'playwright_include_page': False,  # No pasar el objeto page al callback
                         'playwright_page_goto_kwargs': {
                             'wait_until': 'domcontentloaded',  # Más rápido que 'load', solo espera el DOM
-                            'timeout': 300000,  # 5 minutos para casos muy lentos
+                            'timeout': 600000,  # 10 minutos para casos muy lentos
                         },
                         'playwright_page_methods': [
                             # 1. Esperar a que la red esté inactiva (contenido dinámico cargado)
-                            PageMethod('wait_for_load_state', 'networkidle', timeout=300000),
+                            PageMethod('wait_for_load_state', 'networkidle', timeout=600000),
                             # 2. Scroll progresivo para activar lazy loading
                             PageMethod('evaluate', 'window.scrollTo(0, document.body.scrollHeight / 4)'),
                             PageMethod('wait_for_timeout', 800),
@@ -164,12 +164,12 @@ class SimpleProductSpider(scrapy.Spider):
                 print(f"[Spider][product][errback] HttpError - Status={response.status} Reason={response.reason if hasattr(response, 'reason') else 'N/A'}")
                 print(f"[Spider][product][errback] Full error: {str(failure.value)}")
             elif PlaywrightTimeoutError and failure.check(PlaywrightTimeoutError):
-                timeout = self.settings.get('PLAYWRIGHT_DEFAULT_NAVIGATION_TIMEOUT', 240000) / 1000
-                error_message += f"Playwright Timeout después de {timeout} segundos\n"
+                timeout = self.settings.get('PLAYWRIGHT_DEFAULT_NAVIGATION_TIMEOUT', 600000) / 1000
+                error_message += f"Playwright Timeout después de {timeout} segundos (10 minutos)\n"
                 error_message += f"El navegador no pudo cargar la página completamente\n"
                 error_message += f"Evento esperado: domcontentloaded + networkidle\n"
                 error_message += f"Message: {str(failure.value)}\n"
-                print(f"[Spider][product][errback] PlaywrightTimeoutError - Timeout={timeout}s")
+                print(f"[Spider][product][errback] PlaywrightTimeoutError - Timeout={timeout}s (10 min)")
                 print(f"[Spider][product][errback] Página no cargó completamente (domcontentloaded/networkidle)")
                 print(f"[Spider][product][errback] Full error: {str(failure.value)}")
             elif failure.check(IgnoreRequest):
