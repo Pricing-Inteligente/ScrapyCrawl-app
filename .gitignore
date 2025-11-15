@@ -5,3 +5,8 @@ __pycache__/
 .venv/
 venv/
 
+# Ignore all Markdown files
+*.md
+
+# But keep README.md
+!README.md
